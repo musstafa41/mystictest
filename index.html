@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>İsim Şehir Hayvan - Online Oyun</title>
+  
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  
+  <!-- React -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #fff;
+    }
+    
+    #root {
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 30px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+    
+    .title {
+      font-size: 2.5rem;
+      text-align: center;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    }
+    
+    .button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      padding: 15px 30px;
+      border-radius: 12px;
+      color: white;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 10px;
+      transition: transform 0.2s;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    
+    .button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+    
+    .button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .input {
+      width: 100%;
+      padding: 15px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      font-size: 1rem;
+      margin-bottom: 15px;
+    }
+    
+    .input::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
+    
+    .avatar-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    
+    .avatar-btn {
+      font-size: 3rem;
+      background: rgba(255, 255, 255, 0.2);
+      border: 3px solid transparent;
+      border-radius: 15px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .avatar-btn:hover {
+      transform: scale(1.1);
+      border-color: rgba(255, 255, 255, 0.8);
+    }
+    
+    .league-badge {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.2);
+      font-weight: bold;
+      margin: 10px 0;
+    }
+    
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4CAF50, #8BC34A);
+      transition: width 0.3s;
+    }
+    
+    .player-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .player-item {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    
+    .player-avatar {
+      font-size: 2.5rem;
+    }
+    
+    .category-input {
+      margin-bottom: 15px;
+    }
+    
+    .category-label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+    
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    
+    .vote-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .vote-btn {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      border: 2px solid;
+      background: rgba(255, 255, 255, 0.2);
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .vote-btn.correct {
+      border-color: #4CAF50;
+    }
+    
+    .vote-btn.correct.active {
+      background: #4CAF50;
+    }
+    
+    .vote-btn.wrong {
+      border-color: #f44336;
+    }
+    
+    .vote-btn.wrong.active {
+      background: #f44336;
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 40px;
+      font-size: 1.2rem;
+    }
+    
+    .spinner {
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-top: 4px solid white;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .timer {
+      font-size: 1.5rem;
+      font-weight: bold;
+      text-align: center;
+      margin: 10px 0;
+    }
+    
+    .timer.warning {
+      color: #ff5252;
+      animation: pulse 0.5s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .score-board {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 20px;
+      border-radius: 15px;
+      margin: 20px 0;
+    }
+    
+    .score-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px;
+      margin: 5px 0;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+    }
+    
+    @media (max-width: 768px) {
+      .title {
+        font-size: 2rem;
+      }
+      
+      .card {
+        padding: 20px;
+      }
+      
+      .button {
+        padding: 12px 20px;
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyAAPKWhufDj7xm0nFHZZzjJ3_TCwWulvTI",
+      authDomain: "isimsehir-b97c9.firebaseapp.com",
+      projectId: "isimsehir-b97c9",
+      storageBucket: "isimsehir-b97c9.firebasestorage.app",
+      messagingSenderId: "217332956482",
+      appId: "1:217332956482:web:b5e95c18fbeb739e445cdb",
+      databaseURL: "https://isimsehir-b97c9-default-rtdb.firebaseio.com"
+    };
+    
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const auth = firebase.auth();
+    
+    // Constants
+    const AVATARS = ['😀', '😎', '🤩', '😊', '🙂', '🤓', '😇', '🥳'];
+    const CATEGORIES = [
+      { id: 'isim', name: 'İsim', placeholder: 'örn: Ali' },
+      { id: 'sehir', name: 'Şehir', placeholder: 'örn: Ankara' },
+      { id: 'ulke', name: 'Ülke', placeholder: 'örn: Almanya' },
+      { id: 'hayvan', name: 'Hayvan', placeholder: 'örn: Aslan' },
+    ];
+    const LETTERS = ['A', 'B', 'C', 'Ç', 'D', 'E', 'F', 'G', 'Ğ', 'H', 'I', 'İ', 'J', 'K', 'L', 'M', 'N', 'O', 'Ö', 'P', 'R', 'S', 'Ş', 'T', 'U', 'Ü', 'V', 'Y', 'Z'];
+    
+    const { useState, useEffect } = React;
+    
+    // Main App Component
+    function App() {
+      const [screen, setScreen] = useState('welcome'); // welcome, lobby, game, results
+      const [playerName, setPlayerName] = useState(localStorage.getItem('playerName') || '');
+      const [avatar, setAvatar] = useState(localStorage.getItem('avatar') || '😎');
+      const [userId, setUserId] = useState(localStorage.getItem('userId') || generateId());
+      const [roomId, setRoomId] = useState(null);
+      const [roomData, setRoomData] = useState(null);
+      const [isSearching, setIsSearching] = useState(false);
+      
+      useEffect(() => {
+        localStorage.setItem('userId', userId);
+      }, [userId]);
+      
+      const handleStart = async () => {
+        if (!playerName.trim()) {
+          alert('Lütfen bir isim girin!');
+          return;
+        }
+        
+        localStorage.setItem('playerName', playerName);
+        localStorage.setItem('avatar', avatar);
+        
+        // Anonymous auth
+        try {
+          await auth.signInAnonymously();
+          setScreen('lobby');
+        } catch (error) {
+          console.error('Auth error:', error);
+          alert('Bağlantı hatası! Lütfen tekrar deneyin.');
+        }
+      };
+      
+      const handleFindMatch = async () => {
+        setIsSearching(true);
+        
+        // Matchmaking'e ekle
+        const matchRef = database.ref('matchmaking').push();
+        await matchRef.set({
+          userId,
+          name: playerName,
+          avatar,
+          timestamp: Date.now()
+        });
+        
+        // 10 saniye bekle
+        setTimeout(async () => {
+          const snapshot = await database.ref('matchmaking').once('value');
+          const players = [];
+          
+          snapshot.forEach((child) => {
+            players.push({
+              matchId: child.key,
+              ...child.val()
+            });
+          });
+          
+          if (players.length >= 2) {
+            // İlk 6 oyuncuyu al
+            const gamePlayers = players.slice(0, Math.min(6, players.length));
+            
+            // Oda oluştur
+            const newRoomId = generateId();
+            const letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+            
+            const playersObj = {};
+            gamePlayers.forEach(p => {
+              playersObj[p.userId] = {
+                name: p.name,
+                avatar: p.avatar,
+                score: 0,
+                ready: false
+              };
+            });
+            
+            await database.ref('rooms/' + newRoomId).set({
+              players: playersObj,
+              categories: CATEGORIES.map(c => c.id),
+              currentLetter: letter,
+              currentRound: 1,
+              totalRounds: 5,
+              answerTime: 90,
+              status: 'playing',
+              startTime: Date.now(),
+              answers: {},
+              votes: {}
+            });
+            
+            // Matchmaking'den temizle
+            for (const p of gamePlayers) {
+              await database.ref('matchmaking/' + p.matchId).remove();
+            }
+            
+            setRoomId(newRoomId);
+            setScreen('game');
+          } else {
+            setIsSearching(false);
+            alert('Yeterli oyuncu bulunamadı! Tekrar deneyin.');
+            await matchRef.remove();
+          }
+        }, 10000);
+      };
+      
+      // Listen to room
+      useEffect(() => {
+        if (roomId) {
+          const roomRef = database.ref('rooms/' + roomId);
+          roomRef.on('value', (snapshot) => {
+            setRoomData(snapshot.val());
+          });
+          
+          return () => roomRef.off();
+        }
+      }, [roomId]);
+      
+      if (screen === 'welcome') {
+        return <WelcomeScreen 
+          playerName={playerName}
+          setPlayerName={setPlayerName}
+          avatar={avatar}
+          setAvatar={setAvatar}
+          onStart={handleStart}
+        />;
+      }
+      
+      if (screen === 'lobby') {
+        return <LobbyScreen 
+          onFindMatch={handleFindMatch}
+          isSearching={isSearching}
+        />;
+      }
+      
+      if (screen === 'game' && roomData) {
+        return <GameScreen 
+          roomId={roomId}
+          roomData={roomData}
+          userId={userId}
+          playerName={playerName}
+          avatar={avatar}
+        />;
+      }
+      
+      return <div className="loading">Yükleniyor...</div>;
+    }
+    
+    // Welcome Screen
+    function WelcomeScreen({ playerName, setPlayerName, avatar, setAvatar, onStart }) {
+      const [showAvatars, setShowAvatars] = useState(false);
+      
+      return (
+        <div className="container">
+          <h1 className="title">🎮 İsim Şehir Hayvan</h1>
+          
+          <div className="card">
+            <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+              <div 
+                onClick={() => setShowAvatars(!showAvatars)}
+                style={{ 
+                  fontSize: '5rem', 
+                  cursor: 'pointer',
+                  display: 'inline-block',
+                  padding: '20px',
+                  background: 'rgba(255,255,255,0.2)',
+                  borderRadius: '20px'
+                }}
+              >
+                {avatar}
+              </div>
+            </div>
+            
+            {showAvatars && (
+              <div className="avatar-picker">
+                {AVATARS.map(av => (
+                  <button 
+                    key={av}
+                    className="avatar-btn"
+                    onClick={() => {
+                      setAvatar(av);
+                      setShowAvatars(false);
+                    }}
+                  >
+                    {av}
+                  </button>
+                ))}
+              </div>
+            )}
+            
+            <input
+              className="input"
+              type="text"
+              placeholder="İsmini gir..."
+              value={playerName}
+              onChange={(e) => setPlayerName(e.target.value)}
+              maxLength={15}
+            />
+            
+            <button className="button" onClick={onStart}>
+              Devam Et →
+            </button>
+          </div>
+        </div>
+      );
+    }
+    
+    // Lobby Screen
+    function LobbyScreen({ onFindMatch, isSearching }) {
+      return (
+        <div className="container">
+          <h1 className="title">🎮 İsim Şehir Hayvan</h1>
+          
+          <div className="card">
+            {isSearching ? (
+              <div className="loading">
+                <div className="spinner"></div>
+                <p>Oyuncu aranıyor...</p>
+                <p style={{ opacity: 0.7, marginTop: '10px' }}>10 saniye bekleniyor...</p>
+              </div>
+            ) : (
+              <>
+                <h2 style={{ marginBottom: '20px', textAlign: 'center' }}>Oyun Modu Seç</h2>
+                
+                <button className="button" onClick={onFindMatch}>
+                  🎲 Rastgele Eşleş
+                </button>
+                
+                <button className="button" style={{ opacity: 0.5 }} disabled>
+                  🏠 Oda Aç (Yakında)
+                </button>
+                
+                <button className="button" style={{ opacity: 0.5 }} disabled>
+                  🔑 Oda Koduna Katıl (Yakında)
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+    
+    // Game Screen
+    function GameScreen({ roomId, roomData, userId, playerName, avatar }) {
+      const [answers, setAnswers] = useState({});
+      const [timer, setTimer] = useState(90);
+      const [isFinished, setIsFinished] = useState(false);
+      
+      useEffect(() => {
+        if (roomData && roomData.status === 'playing' && !isFinished) {
+          const elapsed = Math.floor((Date.now() - roomData.startTime) / 1000);
+          const remaining = roomData.answerTime - elapsed;
+          
+          if (remaining > 0) {
+            setTimer(remaining);
+            const interval = setInterval(() => {
+              setTimer(t => {
+                if (t <= 1) {
+                  clearInterval(interval);
+                  handleFinish();
+                  return 0;
+                }
+                return t - 1;
+              });
+            }, 1000);
+            
+            return () => clearInterval(interval);
+          } else {
+            handleFinish();
+          }
+        }
+      }, [roomData, isFinished]);
+      
+      const handleFinish = async () => {
+        setIsFinished(true);
+        
+        // Cevapları kaydet
+        await database.ref(`rooms/${roomId}/answers/${userId}`).set(answers);
+        
+        // Ready işaretle
+        await database.ref(`rooms/${roomId}/players/${userId}/ready`).set(true);
+      };
+      
+      const handleAnswerChange = (catId, value) => {
+        setAnswers(prev => ({
+          ...prev,
+          [catId]: value
+        }));
+      };
+      
+      if (!roomData) return <div className="loading">Yükleniyor...</div>;
+      
+      const players = Object.entries(roomData.players || {});
+      const categories = CATEGORIES.filter(c => roomData.categories.includes(c.id));
+      
+      return (
+        <div className="container">
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <div>
+                <h2>Tur {roomData.currentRound}/{roomData.totalRounds}</h2>
+                <div className={`timer ${timer <= 10 ? 'warning' : ''}`}>
+                  ⏰ {timer}s
+                </div>
+              </div>
+              <div style={{ 
+                fontSize: '4rem', 
+                background: 'rgba(255,255,255,0.2)',
+                padding: '15px 30px',
+                borderRadius: '15px'
+              }}>
+                {roomData.currentLetter}
+              </div>
+            </div>
+            
+            <div style={{ marginBottom: '20px' }}>
+              <h3 style={{ marginBottom: '10px' }}>Oyuncular:</h3>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {players.map(([id, p]) => (
+                  <div key={id} style={{ 
+                    background: 'rgba(255,255,255,0.1)', 
+                    padding: '10px 15px',
+                    borderRadius: '10px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <span style={{ fontSize: '1.5rem' }}>{p.avatar}</span>
+                    <span>{p.name}</span>
+                    {p.ready && <span>✅</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            {!isFinished ? (
+              <>
+                <div style={{ marginBottom: '20px' }}>
+                  {categories.map(cat => (
+                    <div key={cat.id} className="category-input">
+                      <label className="category-label">{cat.name}</label>
+                      <input
+                        className="input"
+                        type="text"
+                        placeholder={cat.placeholder}
+                        value={answers[cat.id] || ''}
+                        onChange={(e) => handleAnswerChange(cat.id, e.target.value)}
+                      />
+                    </div>
+                  ))}
+                </div>
+                
+                <button className="button" onClick={handleFinish}>
+                  ✓ Bitirdim
+                </button>
+              </>
+            ) : (
+              <div className="loading">
+                <div className="spinner"></div>
+                <p>Diğer oyuncular bekleniyor...</p>
+                <p style={{ opacity: 0.7, marginTop: '10px' }}>
+                  {players.filter(([_, p]) => p.ready).length} / {players.length} oyuncu hazır
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+    
+    // Helper
+    function generateId() {
+      return Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
+    }
+    
+    // Render
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
